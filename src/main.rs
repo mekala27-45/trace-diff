@@ -16,7 +16,11 @@ fn read_trace(reader: impl Read) -> Result<(), Box<dyn Error>> {
         return Err("Input exceeds 1 MiB".into());
     }
     let req = serde_json::from_slice(&bytes).map_err(|err| {
-        format!("Invalid trace at line {}, column {}", err.line(), err.column())
+        format!(
+            "Invalid trace at line {}, column {}",
+            err.line(),
+            err.column()
+        )
     })?;
     let report = compare(&req)?;
     serde_json::to_writer_pretty(io::stdout().lock(), &report)?;
@@ -53,7 +57,10 @@ async fn run() -> Result<(), Box<dyn Error>> {
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("frontend/dist"));
         server::with_ui(&dir).map_err(|err| {
-            format!("Cannot load {} ({err}). Run npm --prefix frontend run build", dir.display())
+            format!(
+                "Cannot load {} ({err}). Run npm --prefix frontend run build",
+                dir.display()
+            )
         })?
     } else {
         server::api()
@@ -61,7 +68,9 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     eprintln!("Listening on http://{}", listener.local_addr()?);
     axum::serve(listener, app)
-        .with_graceful_shutdown(async { let _ = tokio::signal::ctrl_c().await; })
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
         .await?;
     Ok(())
 }

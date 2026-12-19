@@ -30,7 +30,10 @@ async fn diff(
         fail(err.status(), message)
     })?;
     let permit = slots.try_acquire_owned().map_err(|_| {
-        fail(StatusCode::SERVICE_UNAVAILABLE, "All comparison slots are busy")
+        fail(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "All comparison slots are busy",
+        )
     })?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
@@ -51,7 +54,9 @@ pub fn api() -> Router {
 }
 
 pub fn address(value: &str) -> Result<SocketAddr, &'static str> {
-    let addr: SocketAddr = value.parse().map_err(|_| "Expected a numeric IP and port")?;
+    let addr: SocketAddr = value
+        .parse()
+        .map_err(|_| "Expected a numeric IP and port")?;
     if !addr.ip().is_loopback() {
         return Err("TRACE_DIFF_ADDR must use loopback");
     }
@@ -59,12 +64,19 @@ pub fn address(value: &str) -> Result<SocketAddr, &'static str> {
 }
 
 fn asset(bytes: Arc<str>, mime: &'static str) -> Response {
-    ([
-        (header::CONTENT_TYPE, mime),
-        (header::CACHE_CONTROL, "no-store"),
-        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        (header::CONTENT_SECURITY_POLICY, "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
-    ], bytes.to_string()).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, mime),
+            (header::CACHE_CONTROL, "no-store"),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (
+                header::CONTENT_SECURITY_POLICY,
+                "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            ),
+        ],
+        bytes.to_string(),
+    )
+        .into_response()
 }
 
 /// Only these three paths are exposed. User input never reaches filesystem APIs.

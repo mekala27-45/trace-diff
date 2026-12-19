@@ -25,12 +25,21 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - run: cargo fmt --all -- --check
       - run: npm --prefix frontend ci
-      - name: Review rustfmt changes
-        run: |
-          cargo fmt --all
-          echo BEGIN_FORMAT
-          git diff --no-color -- '*.rs'
-          echo END_FORMAT
+      - run: npm --prefix frontend run build
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked --all-targets
+      - run: cargo build --locked
+      - name: Run Chrome against the compiled server
+        env:
+          TRACE_SCREENSHOT: /tmp/checkout.jpg
+        run: npm --prefix frontend test
+      - name: Review the checkout fixture
+        if: always()
+        run: |
+          if test -f /tmp/checkout.jpg; then
+            echo BEGIN_PREVIEW
+            base64 -w 1500 /tmp/checkout.jpg
+            echo END_PREVIEW
+          fi

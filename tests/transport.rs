@@ -3,7 +3,10 @@ use axum::{
     http::{Request, StatusCode},
 };
 use serde_json::{json, Value};
-use std::{io::Write, process::{Command, Stdio}};
+use std::{
+    io::Write,
+    process::{Command, Stdio},
+};
 use tower::ServiceExt;
 use trace_diff::{server, MAX_BYTES};
 
@@ -28,11 +31,27 @@ fn cli() -> Command {
 async fn http_cli_and_stdin_return_the_same_report() {
     let (status, report) = post(SAMPLE, "application/json").await;
     assert_eq!(status, StatusCode::OK);
-    let file = cli().args(["compare", "examples/checkout.json"]).output().unwrap();
+    let file = cli()
+        .args(["compare", "examples/checkout.json"])
+        .output()
+        .unwrap();
     assert!(file.status.success());
-    assert_eq!(report, serde_json::from_slice::<Value>(&file.stdout).unwrap());
-    let mut child = cli().args(["compare", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
-    child.stdin.take().unwrap().write_all(SAMPLE.as_bytes()).unwrap();
+    assert_eq!(
+        report,
+        serde_json::from_slice::<Value>(&file.stdout).unwrap()
+    );
+    let mut child = cli()
+        .args(["compare", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(SAMPLE.as_bytes())
+        .unwrap();
     let pipe = child.wait_with_output().unwrap();
     assert!(pipe.status.success());
     assert_eq!(pipe.stdout, file.stdout);
@@ -42,7 +61,13 @@ async fn http_cli_and_stdin_return_the_same_report() {
 async fn rejects_wrong_media_type_syntax_and_oversized_bodies() {
     assert_eq!(post(SAMPLE, "text/plain").await.0.as_u16(), 415);
     assert_eq!(post("{", "application/json").await.0.as_u16(), 400);
-    assert_eq!(post(&" ".repeat(MAX_BYTES + 1), "application/json").await.0.as_u16(), 413);
+    assert_eq!(
+        post(&" ".repeat(MAX_BYTES + 1), "application/json")
+            .await
+            .0
+            .as_u16(),
+        413
+    );
 }
 
 #[tokio::test]
@@ -67,7 +92,13 @@ async fn strict_schema_rejects_unknown_fields_negative_values_and_bad_modes() {
         json!({"baseline":[],"candidate":[],"threshold_ms":-1}),
         json!({"baseline":[]}),
     ] {
-        assert_eq!(post(&invalid.to_string(), "application/json").await.0.as_u16(), 422);
+        assert_eq!(
+            post(&invalid.to_string(), "application/json")
+                .await
+                .0
+                .as_u16(),
+            422
+        );
     }
 }
 
@@ -91,13 +122,28 @@ fn server_accepts_only_loopback_addresses() {
 
 #[test]
 fn cli_rejects_bad_arguments_missing_files_and_oversized_stdin() {
-    for args in [vec!["compare"], vec!["compare", "absent.json"], vec!["serve", "bad"], vec!["unknown"]] {
+    for args in [
+        vec!["compare"],
+        vec!["compare", "absent.json"],
+        vec!["serve", "bad"],
+        vec!["unknown"],
+    ] {
         let result = cli().args(args).output().unwrap();
         assert!(!result.status.success());
         assert!(result.stdout.is_empty());
     }
-    let mut child = cli().args(["compare", "-"]).stdin(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-    child.stdin.take().unwrap().write_all(&vec![b' '; MAX_BYTES + 1]).unwrap();
+    let mut child = cli()
+        .args(["compare", "-"])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(&vec![b' '; MAX_BYTES + 1])
+        .unwrap();
     let result = child.wait_with_output().unwrap();
     assert!(!result.status.success());
     assert!(String::from_utf8_lossy(&result.stderr).contains("1 MiB"));

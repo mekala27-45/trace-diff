@@ -2,6 +2,11 @@
   "name": "trace-diff-ui",
   "version": "0.1.0",
   "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
   "type": "module",
   "engines": { "node": ">=22" },
   "dependencies": {
