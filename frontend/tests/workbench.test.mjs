@@ -125,6 +125,33 @@ test("changing the threshold recalculates flags without changing total time", as
   assert.match(await page.locator(".totals").innerText(), /1,077 ms/);
 });
 
+test("file import rejects oversized input and accepts a valid replacement", async () => {
+  await open();
+  await button("Import traces").click();
+  const picker = page.getByLabel("Choose JSON file");
+  await picker.setInputFiles({ name: "large.json", mimeType: "application/json", buffer: Buffer.alloc(1048577) });
+  await page.getByText(/Choose a JSON file of 1 MiB or less/).waitFor();
+  await picker.setInputFiles(root + "examples/checkout.json");
+  await page.getByText(/Choose a JSON file of 1 MiB or less/).waitFor({ state: "hidden" });
+  await button("Compare traces").click();
+  await page.getByRole("heading", { name: "Imported traces" }).waitFor();
+  assert.equal(await rows().count(), 8);
+  await button("Load example").click();
+  await page.getByRole("heading", { name: "Checkout flow" }).waitFor();
+});
+
+test("the live server exposes only the UI assets and API routes", async () => {
+  const health = await page.request.get(url + "/health");
+  assert.equal(await health.text(), "ok");
+  const index = await page.request.get(url);
+  assert.equal(index.headers()["cache-control"], "no-store");
+  assert.match(index.headers()["content-security-policy"], /frame-ancestors 'none'/);
+  const source = await page.request.get(url + "/src/main.rs");
+  assert.equal(source.status(), 404);
+  const wrongMethod = await page.request.get(url + "/api/diff");
+  assert.equal(wrongMethod.status(), 405);
+});
+
 test("empty traces and untrusted names render as data on a narrow screen", async () => {
   await page.setViewportSize({ width: 375, height: 812 });
   await open();

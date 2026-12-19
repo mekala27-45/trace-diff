@@ -35,11 +35,10 @@ jobs:
         env:
           TRACE_SCREENSHOT: /tmp/checkout.jpg
         run: npm --prefix frontend test
-      - name: Review the checkout fixture
-        if: always()
-        run: |
-          if test -f /tmp/checkout.jpg; then
-            echo BEGIN_PREVIEW
-            base64 -w 1500 /tmp/checkout.jpg
-            echo END_PREVIEW
-          fi
+      - name: Save the browser preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: checkout-preview
+          path: /tmp/checkout.jpg
+          if-no-files-found: error
+          retention-days: 7
