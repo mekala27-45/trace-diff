@@ -1,0 +1,22 @@
+{
+  "mode": "tool",
+  "threshold_ms": 250,
+  "baseline": [
+    { "index": 1, "tool": "session.load", "latency_ms": 42, "status": "ok" },
+    { "index": 2, "tool": "cart.read", "latency_ms": 118, "status": "ok" },
+    { "index": 3, "tool": "inventory.check", "latency_ms": 212, "status": "ok" },
+    { "index": 4, "tool": "coupon.validate", "latency_ms": 72, "status": "ok" },
+    { "index": 5, "tool": "shipping.quote", "latency_ms": 340, "status": "ok" },
+    { "index": 6, "tool": "tax.calculate", "latency_ms": 96, "status": "ok" },
+    { "index": 7, "tool": "order.preview", "latency_ms": 164, "status": "ok" }
+  ],
+  "candidate": [
+    { "index": 1, "tool": "session.load", "latency_ms": 42, "status": "ok" },
+    { "index": 2, "tool": "cart.read", "latency_ms": 88, "status": "ok" },
+    { "index": 3, "tool": "inventory.check", "latency_ms": 910, "status": "timeout" },
+    { "index": 4, "tool": "inventory.check", "latency_ms": 180, "status": "ok" },
+    { "index": 5, "tool": "shipping.quote", "latency_ms": 660, "status": "ok" },
+    { "index": 6, "tool": "tax.calculate", "latency_ms": 96, "status": "ok" },
+    { "index": 7, "tool": "order.preview", "latency_ms": 145, "status": "ok" }
+  ]
+}

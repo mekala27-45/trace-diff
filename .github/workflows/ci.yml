@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install Rust components
+        run: rustup toolchain install 1.90.0 --profile minimal --component rustfmt --component clippy
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Resolve and inspect lockfiles
+        run: |
+          cargo generate-lockfile
+          npm --prefix frontend install --package-lock-only --ignore-scripts
+          echo BEGIN_CARGO
+          cat Cargo.lock
+          echo END_CARGO
+          echo BEGIN_NPM
+          cat frontend/package-lock.json
+          echo END_NPM
+      - name: Review rustfmt changes
+        run: |
+          cargo fmt --all
+          echo BEGIN_FORMAT
+          git diff --no-color -- '*.rs'
+          echo END_FORMAT
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --all-targets
