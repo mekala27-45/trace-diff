@@ -1,6 +1,7 @@
 //! Deterministic comparison of two ordered traces. The engine never invokes tools.
 
 mod align;
+pub mod server;
 
 use serde::{Deserialize, Serialize};
 
@@ -73,7 +74,11 @@ impl Row {
         let mut row = Self {
             baseline: left.cloned(),
             candidate: right.cloned(),
-            kind: if left.is_some() { Kind::Removed } else { Kind::Added },
+            kind: if left.is_some() {
+                Kind::Removed
+            } else {
+                Kind::Added
+            },
             latency_delta_ms: None,
             tool_changed: false,
             status_changed: false,
@@ -84,8 +89,8 @@ impl Row {
             row.latency_delta_ms = Some(delta);
             row.tool_changed = a.tool != b.tool;
             row.status_changed = a.status != b.status;
-            row.regression = (a.status == Status::Ok && b.status != Status::Ok)
-                || delta > i64::from(limit);
+            row.regression =
+                (a.status == Status::Ok && b.status != Status::Ok) || delta > i64::from(limit);
             row.kind = if row.tool_changed || row.status_changed || delta != 0 {
                 Kind::Changed
             } else {
@@ -124,10 +129,14 @@ fn validate(steps: &[Step], side: &str) -> Result<(), String> {
         if i > 0 && steps[i - 1].index >= s.index {
             return Err(format!("{side}[{i}].index must strictly increase"));
         }
-        if s.tool.is_empty() || s.tool.len() > 128 || s.tool.trim() != s.tool
+        if s.tool.is_empty()
+            || s.tool.len() > 128
+            || s.tool.trim() != s.tool
             || s.tool.chars().any(char::is_control)
         {
-            return Err(format!("{side}[{i}].tool must be 1-128 bytes without padding or control characters"));
+            return Err(format!(
+                "{side}[{i}].tool must be 1-128 bytes without padding or control characters"
+            ));
         }
     }
     Ok(())
@@ -155,5 +164,10 @@ pub fn compare(req: &Request) -> Result<Report, String> {
         candidate_ms,
         delta_ms: candidate_ms - baseline_ms,
     };
-    Ok(Report { mode: req.mode, threshold_ms: req.threshold_ms, summary, rows })
+    Ok(Report {
+        mode: req.mode,
+        threshold_ms: req.threshold_ms,
+        summary,
+        rows,
+    })
 }
